@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.github.prosefx</groupId>
+    <artifactId>prosefx-web</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>prosefx web</name>
+    <description>The prosefx editor in a browser: prosefx-core and prosefx-markdown compiled by TeaVM, with a view for the page.</description>
+    <url>https://github.com/prosefx/web</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <id>prosefx</id>
+            <name>Ivan Velikanov</name>
+            <email>ivan.velikanov.dev@gmail.com</email>
+            <url>https://github.com/prosefx</url>
+        </developer>
+    </developers>
+    <scm>
+        <url>https://github.com/prosefx/web</url>
+        <connection>scm:git:https://github.com/prosefx/web.git</connection>
+        <developerConnection>scm:git:git@github.com:prosefx/web.git</developerConnection>
+    </scm>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>25</maven.compiler.release>
+        <teavm.version>0.17.0</teavm.version>
+        <main.class>prosefx.web.Main</main.class>
+        <js.name>editor.js</js.name>
+        <minify>true</minify>
+    </properties>
+    <dependencies>
+        <dependency><groupId>io.github.prosefx</groupId><artifactId>prosefx-markdown</artifactId><version>0.1.0</version></dependency>
+        <dependency><groupId>io.github.teavmfans</groupId><artifactId>teavmfans-ts2jso-runtime</artifactId><version>0.2</version></dependency>
+        <dependency><groupId>org.jetbrains.kotlin</groupId><artifactId>kotlin-stdlib</artifactId><version>2.3.10</version></dependency>
+        <!-- prosemirror-kotlin needs these at run time; TeaVM takes only what is in compile scope. -->
+        <dependency><groupId>org.jetbrains.kotlinx</groupId><artifactId>kotlinx-serialization-json-jvm</artifactId><version>1.6.3</version></dependency>
+        <dependency><groupId>org.jetbrains.kotlinx</groupId><artifactId>kotlinx-datetime-jvm</artifactId><version>0.7.1</version></dependency>
+        <dependency><groupId>org.teavm</groupId><artifactId>teavm-classlib</artifactId><version>${teavm.version}</version><scope>provided</scope></dependency>
+        <dependency><groupId>org.teavm</groupId><artifactId>teavm-core</artifactId><version>${teavm.version}</version><scope>provided</scope></dependency>
+        <dependency><groupId>org.teavm</groupId><artifactId>teavm-jso-apis</artifactId><version>${teavm.version}</version><scope>provided</scope></dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.14.0</version></plugin>
+            <plugin>
+                <groupId>org.teavm</groupId>
+                <artifactId>teavm-maven-plugin</artifactId>
+                <version>${teavm.version}</version>
+                <executions>
+                    <execution>
+                        <goals><goal>compile</goal></goals>
+                        <configuration>
+                            <targetType>JAVASCRIPT</targetType>
+                            <mainClass>${main.class}</mainClass>
+                            <targetDirectory>${project.basedir}/target/web</targetDirectory>
+                            <targetFileName>${js.name}</targetFileName>
+                            <jsModuleType>ES2015</jsModuleType>
+                            <minifying>${minify}</minifying>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

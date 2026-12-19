@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prosefx in the browser</title>
+<style>
+  body { font: 17px/1.55 Georgia, serif; color: #222; background: #f4f2ee; margin: 0; }
+  main { max-width: 76rem; margin: 2rem auto; padding: 0 1rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-bottom: .6rem; }
+  .bar button { font: 15px/1 system-ui, sans-serif; padding: .5rem .75rem; border: 1px solid #b9b3a8; border-radius: 4px; background: #fff; color: #222; cursor: pointer; }
+  .bar button:hover:enabled, .bar button:focus-visible { border-color: #33589c; }
+  .bar button:disabled { color: #a39d92; background: #ece9e3; cursor: default; }
+  #words { margin-left: auto; font: 14px system-ui, sans-serif; color: #5d574c; }
+  .sides { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; }
+  @media (max-width: 50rem) { .sides { grid-template-columns: 1fr; } }
+  #editor, #markdown { box-sizing: border-box; background: #fff; border: 1px solid #b9b3a8; border-radius: 4px; padding: 1.2rem 1.5rem; min-height: 24rem; outline: none; }
+  #editor { white-space: pre-wrap; overflow-wrap: break-word; }
+  #editor:focus, #markdown:focus { border-color: #33589c; }
+  #editor > :first-child { margin-top: 0; }
+  #editor ul, #editor ol { padding-left: 1.6rem; }
+  #editor li > p { margin: .15rem 0; }
+  #editor code, #editor pre, #markdown { font: 14px/1.6 ui-monospace, Consolas, monospace; }
+  #editor code { background: #ece9e3; padding: .1em .3em; border-radius: 3px; }
+  #markdown { width: 100%; resize: vertical; color: #444; background: #fbfaf7; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><div class="bar" id="bar" style="margin: 0"></div><span id="words"></span></div>
+  <div class="sides">
+    <div id="editor"></div>
+    <textarea id="markdown" spellcheck="false" aria-label="The same document as Markdown">
+# prosefx in the browser
+
+This editor began on the web as **ProseMirror**, went to the desktop as _Java_, and is back on the web: the same compiled classes, untouched.
+
+- Type `# ` for a heading or `- ` for a list
+- Tab moves an item under the one above
+- Two stars on each side make text **bold**
+</textarea>
+  </div>
+</main>
+<script type="module">
+  import { main } from "./target/web/editor.js";
+  main([]);
+</script>
+</body>
+</html>

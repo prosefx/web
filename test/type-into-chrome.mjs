@@ -1,0 +1,32 @@
+// Types into the editor with real key events, in a headless Chrome with an empty profile of its own.
+// bun test/type-into-chrome.mjs <profile folder> <url> <picture.png>     CHROME: the program, when it is not google-chrome on the path
+import { spawn } from "node:child_process";
+const [, , profile, url, shot] = process.argv;
+const chrome = spawn(process.env.CHROME ?? "google-chrome", ["--headless=new", "--disable-gpu", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--window-size=1250,760", "about:blank"]);
+const ws = await new Promise((ok, no) => { let t = ""; chrome.stderr.on("data", d => { t += d; const m = /ws:\/\/\S+/.exec(t); if (m) ok(m[0]); }); setTimeout(() => no("no chrome"), 20000); });
+const port = new URL(ws).port, page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === "page");
+const s = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => s.onopen = r);
+let id = 0; const open = new Map(), errors = [];
+s.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { open.get(m.id)(m.result ?? m.error); open.delete(m.id); } else if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
+const send = (method, params = {}) => new Promise(r => { open.set(++id, r); s.send(JSON.stringify({ id, method, params })); });
+const wait = ms => new Promise(r => setTimeout(r, ms)), js = async x => (await send("Runtime.evaluate", { expression: x, returnByValue: true, awaitPromise: true })).result?.value;
+await send("Runtime.enable"); await send("Page.enable"); await send("Page.navigate", { url }); await wait(2500);
+const CODES = { Enter: 13, Tab: 9, Backspace: 8, Delete: 46, ArrowLeft: 37, ArrowRight: 39, ArrowUp: 38, ArrowDown: 40, Home: 36, End: 35 };
+const key = async (k, mod = 0, text) => { const c = { key: k, windowsVirtualKeyCode: CODES[k] ?? (/[a-z0-9 ]/i.test(k) ? k.toUpperCase().charCodeAt(0) : 0), code: CODES[k] ? k : /[a-z]/i.test(k) ? "Key" + k.toUpperCase() : "", modifiers: mod }; await send("Input.dispatchKeyEvent", { type: text || k === "Enter" ? "keyDown" : "rawKeyDown", text: text ?? (k === "Enter" ? "\r" : undefined), ...c }); await send("Input.dispatchKeyEvent", { type: "keyUp", ...c }); await wait(15); };
+const type = async t => { for (const c of t) await key(c, 0, c); };
+const ed = x => js(`document.getElementById("editor").${x}`), say = async (n, v) => console.log(n + ": " + await v);
+const btn = n => js(`(()=>{const b=[...document.querySelectorAll("button")].find(b=>b.textContent===${JSON.stringify(n)});const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()`).then(async p => { const [x, y] = JSON.parse(p); for (const t of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type: t, x, y, button: "left", clickCount: 1 }); await wait(30); });
+const CTRL = 2, SHIFT = 8;
+await js(`document.getElementById("editor").focus()`); await key("End", CTRL); await key("Enter");
+await type("nested"); await key("Tab"); await say("nested item", js(`document.querySelector("#editor ul ul")?.outerHTML`));
+await key("Enter"); await key("Enter"); await key("Enter"); await type("## New heading"); await key("Enter"); await type("some **bold** and _italic_ text");
+await say("typed", js(`[...document.getElementById("editor").children].slice(-2).map(e=>e.outerHTML).join("")`));
+await key("ArrowLeft"); await key("ArrowLeft"); await type("X"); await key("Backspace"); await say("after arrows, X and Backspace", ed(`lastElementChild.textContent`));
+for (let i = 0; i < 4; i++) await key("ArrowLeft", CTRL | SHIFT); await say("selected by keys", js(`getSelection().toString()`));
+await key("b", CTRL); await say("ctrl-b", ed(`lastElementChild.innerHTML`)); await key("z", CTRL); await say("ctrl-z", ed(`lastElementChild.innerHTML`));
+await key("End"); await send("Input.insertText", { text: " नमस्ते 😀" }); await wait(30); await say("Hindi and an emoji", ed(`lastElementChild.textContent`)); await key("Backspace"); await say("one Backspace", ed(`lastElementChild.textContent`));
+await btn("Numbers"); await say("button Numbers", ed(`lastElementChild.outerHTML`)); await btn("Undo"); await say("button Undo", ed(`lastElementChild.tagName`));
+await say("Markdown beside it", js(`JSON.stringify(document.getElementById("markdown").value.slice(-110))`)); await say("words", js(`document.getElementById("words").textContent`));
+await say("page errors", errors.length + (errors[0] ? " " + errors[0].slice(0, 400) : ""));
+const png = await send("Page.captureScreenshot", { format: "png" }); await Bun.write(shot, Buffer.from(png.data, "base64"));
+await send("Browser.close"); setTimeout(() => process.exit(0), 500);
